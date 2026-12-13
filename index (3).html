@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UoL GPA & CGPA Calculator</title>
+<meta name="description" content="Free GPA, CGPA and target planner for University of Lahore students.">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#1d2433;--muted:#6b7385;--pri:#2557d6;--pri2:#16a085;--line:#dfe4ee}
+[data-theme=dark]{--bg:#0f1420;--card:#171e2e;--text:#e8ecf5;--muted:#93a0b8;--pri:#5b8cff;--pri2:#2ec4a6;--line:#2a3550}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.top{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:18px 0}
+.bar{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:1.4rem}h1 span{opacity:.85}
+.actions{display:flex;gap:8px}
+.tabs{display:flex;gap:6px;margin:20px 0 0;overflow-x:auto}
+.tab{background:transparent;border:0;padding:10px 16px;border-radius:10px 10px 0 0;color:var(--muted);font-weight:600;cursor:pointer;white-space:nowrap}
+.tab.active{background:var(--card);color:var(--pri)}
+.panel{display:none;background:var(--card);padding:22px;border-radius:0 12px 12px 12px;box-shadow:0 4px 18px rgba(0,0,0,.06);animation:fade .25s}
+.panel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+h2{margin-top:0}h3{margin-top:28px}
+.rows{display:grid;grid-template-columns:1fr 110px 110px 40px;gap:8px;margin-bottom:8px}
+.rows.head{font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:1rem}
+input:focus,select:focus{outline:2px solid var(--pri);border-color:transparent}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--pri);color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:600}
+.ghost{background:transparent;border:1px solid var(--line);color:inherit;padding:9px 14px;border-radius:8px}
+.top .ghost{border-color:rgba(255,255,255,.5);color:#fff}
+.del{background:transparent;border:0;color:#d33;font-size:1.2rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.result>div{background:var(--bg);border-radius:12px;padding:14px;text-align:center}
+.result small{display:block;color:var(--muted)}
+.result b{font-size:1.9rem;color:var(--pri)}
+.result.one{grid-template-columns:1fr}
+.msg{margin:14px 0 0;color:var(--muted)}.msg.big{font-size:1.2rem;color:var(--text);font-weight:600}
+.hint{color:var(--muted);font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem}
+.inline{max-width:240px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left}
+canvas{width:100%;margin-top:20px}
+.foot{text-align:center;color:var(--muted);padding:24px 16px;font-size:.85rem}
+@media(max-width:560px){.rows{grid-template-columns:1fr 80px 90px 32px}}
+@media print{.top .actions,.tabs,.btns,.del,footer{display:none}.panel{display:block!important;box-shadow:none;page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <h1>🎓 UoL <span>GPA &amp; CGPA</span> Calculator</h1>
+    <div class="actions">
+      <button id="themeBtn" class="ghost" title="Toggle dark mode">🌓</button>
+      <button id="printBtn" class="ghost" title="Print / Save as PDF">🖨️</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="gpa">GPA</button>
+    <button class="tab" data-tab="cgpa">CGPA</button>
+    <button class="tab" data-tab="planner">Target Planner</button>
+    <button class="tab" data-tab="scale">Grade Scale</button>
+  </nav>
+
+  <!-- GPA -->
+  <section id="gpa" class="panel active">
+    <h2>Semester GPA</h2>
+    <div class="rows head"><span>Course</span><span>Credit hrs</span><span>Grade</span><span></span></div>
+    <div id="courseRows"></div>
+    <div class="btns">
+      <button id="addCourse" class="primary">+ Add course</button>
+      <button id="resetGpa" class="ghost">Reset</button>
+      <button id="toCgpa" class="ghost">Send to CGPA →</button>
+    </div>
+    <div class="result">
+      <div><small>GPA</small><b id="gpaOut">0.00</b></div>
+      <div><small>Credit hours</small><b id="gpaCr">0</b></div>
+      <div><small>Quality points</small><b id="gpaQp">0.00</b></div>
+    </div>
+    <p id="gpaMsg" class="msg"></p>
+  </section>
+
+  <!-- CGPA -->
+  <section id="cgpa" class="panel">
+    <h2>Cumulative GPA</h2>
+    <div class="rows head sem"><span>Semester</span><span>Credit hrs</span><span>GPA</span><span></span></div>
+    <div id="semRows"></div>
+    <div class="btns">
+      <button id="addSem" class="primary">+ Add semester</button>
+      <button id="resetCgpa" class="ghost">Reset</button>
+    </div>
+    <div class="result">
+      <div><small>CGPA</small><b id="cgpaOut">0.00</b></div>
+      <div><small>Total credit hours</small><b id="cgpaCr">0</b></div>
+      <div><small>Standing</small><b id="cgpaStand">—</b></div>
+    </div>
+    <canvas id="chart" height="160"></canvas>
+  </section>
+
+  <!-- Planner -->
+  <section id="planner" class="panel">
+    <h2>Target CGPA Planner</h2>
+    <p class="hint">Find the GPA you need in your remaining credit hours to reach a target CGPA.</p>
+    <div class="grid">
+      <label>Current CGPA<input type="number" id="pCur" min="0" max="4" step="0.01" placeholder="e.g. 2.85"></label>
+      <label>Credit hrs completed<input type="number" id="pDone" min="0" placeholder="e.g. 60"></label>
+      <label>Credit hrs remaining<input type="number" id="pRem" min="1" placeholder="e.g. 70"></label>
+      <label>Target CGPA<input type="number" id="pTar" min="0" max="4" step="0.01" placeholder="e.g. 3.20"></label>
+    </div>
+    <div class="result one"><div><small>Required GPA from now on</small><b id="pOut">—</b></div></div>
+    <p id="pMsg" class="msg"></p>
+  </section>
+
+  <!-- Scale -->
+  <section id="scale" class="panel">
+    <h2>Grading Scale</h2>
+    <table id="scaleTable"><thead><tr><th>Grade</th><th>Marks</th><th>Points</th></tr></thead><tbody></tbody></table>
+    <h3>Marks → Grade converter</h3>
+    <label class="inline">Marks (0–100)<input type="number" id="mIn" min="0" max="100" placeholder="e.g. 78"></label>
+    <p id="mOut" class="msg big"></p>
+    <p class="hint">Scale is defined in <code>js/grades.js</code>. Check it against your official UoL handbook and edit if needed.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">Unofficial tool. Your data is saved only in your browser.</footer>
+<script>
+// UoL grading scale. Edit here if your department's scale differs.
+const GRADES = [
+  { g: 'A',  p: 4.00, min: 85, max: 100 },
+  { g: 'A-', p: 3.67, min: 80, max: 84 },
+  { g: 'B+', p: 3.33, min: 75, max: 79 },
+  { g: 'B',  p: 3.00, min: 71, max: 74 },
+  { g: 'B-', p: 2.67, min: 68, max: 70 },
+  { g: 'C+', p: 2.33, min: 64, max: 67 },
+  { g: 'C',  p: 2.00, min: 61, max: 63 },
+  { g: 'C-', p: 1.67, min: 58, max: 60 },
+  { g: 'D+', p: 1.33, min: 54, max: 57 },
+  { g: 'D',  p: 1.00, min: 50, max: 53 },
+  { g: 'F',  p: 0.00, min: 0,  max: 49 }
+];
+
+(() => {
+const $ = s => document.querySelector(s);
+const KEY = 'uol-gpa-v1';
+const defaults = () => ({
+  courses: [{ name: '', cr: 3, grade: 'A' }],
+  sems: [{ name: 'Semester 1', cr: '', gpa: '' }],
+  theme: 'light'
+});
+let state = defaults();
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pts = g => (GRADES.find(x => x.g === g) || { p: 0 }).p;
+const fmt = n => (isFinite(n) ? n : 0).toFixed(2);
+
+// ---------- Tabs & theme ----------
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab,.panel').forEach(e => e.classList.remove('active'));
+  t.classList.add('active'); $('#' + t.dataset.tab).classList.add('active');
+  if (t.dataset.tab === 'cgpa') drawChart();
+});
+const applyTheme = () => document.documentElement.dataset.theme = state.theme;
+$('#themeBtn').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); save(); drawChart(); };
+$('#printBtn').onclick = () => window.print();
+
+// ---------- GPA ----------
+function renderCourses() {
+  $('#courseRows').innerHTML = state.courses.map((c, i) => `
+    <div class="rows" data-i="${i}">
+      <input data-f="name" placeholder="Course name (optional)" value="${esc(c.name)}">
+      <input data-f="cr" type="number" min="0" max="6" step="1" value="${esc(c.cr)}">
+      <select data-f="grade">${GRADES.map(g => `<option ${g.g === c.grade ? 'selected' : ''}>${g.g}</option>`).join('')}</select>
+      <button class="del" title="Remove">✕</button>
+    </div>`).join('');
+  updateGpa();
+}
+function gpaTotals() {
+  let cr = 0, qp = 0;
+  state.courses.forEach(c => { const x = parseFloat(c.cr); if (x > 0) { cr += x; qp += x * pts(c.grade); } });
+  return { cr, qp, gpa: cr ? qp / cr : 0 };
+}
+function standing(v, cr) {
+  if (!cr) return '—';
+  return v >= 3.67 ? 'Excellent' : v >= 3 ? 'Very Good' : v >= 2.5 ? 'Good' : v >= 2 ? 'Satisfactory' : 'At risk';
+}
+function updateGpa() {
+  const t = gpaTotals();
+  $('#gpaOut').textContent = fmt(t.gpa); $('#gpaCr').textContent = t.cr; $('#gpaQp').textContent = fmt(t.qp);
+  $('#gpaMsg').textContent = t.cr ? `Standing: ${standing(t.gpa, t.cr)}` : 'Add credit hours and grades to see your GPA.';
+  save();
+}
+$('#courseRows').addEventListener('input', e => {
+  const r = e.target.closest('.rows'); if (!r) return;
+  state.courses[r.dataset.i][e.target.dataset.f] = e.target.value; updateGpa();
+});
+$('#courseRows').addEventListener('click', e => {
+  if (!e.target.classList.contains('del')) return;
+  state.courses.splice(e.target.closest('.rows').dataset.i, 1);
+  if (!state.courses.length) state.courses.push({ name: '', cr: 3, grade: 'A' });
+  renderCourses();
+});
+$('#addCourse').onclick = () => { state.courses.push({ name: '', cr: 3, grade: 'A' }); renderCourses(); };
+$('#resetGpa').onclick = () => { state.courses = defaults().courses; renderCourses(); };
+$('#toCgpa').onclick = () => {
+  const t = gpaTotals(); if (!t.cr) return alert('Enter some courses first.');
+  const empty = state.sems.length === 1 && !state.sems[0].cr && !state.sems[0].gpa;
+  const sem = { name: `Semester ${empty ? 1 : state.sems.length + 1}`, cr: t.cr, gpa: fmt(t.gpa) };
+  if (empty) state.sems = [sem]; else state.sems.push(sem);
+  renderSems(); document.querySelector('[data-tab=cgpa]').click();
+};
+
+// ---------- CGPA ----------
+function renderSems() {
+  $('#semRows').innerHTML = state.sems.map((s, i) => `
+    <div class="rows sem" data-i="${i}">
+      <input data-f="name" value="${esc(s.name)}">
+      <input data-f="cr" type="number" min="0" step="1" placeholder="e.g. 18" value="${esc(s.cr)}">
+      <input data-f="gpa" type="number" min="0" max="4" step="0.01" placeholder="0–4" value="${esc(s.gpa)}">
+      <button class="del" title="Remove">✕</button>
+    </div>`).join('');
+  updateCgpa();
+}
+function updateCgpa() {
+  let cr = 0, qp = 0;
+  state.sems.forEach(s => { const c = parseFloat(s.cr), g = parseFloat(s.gpa); if (c > 0 && g >= 0 && g <= 4) { cr += c; qp += c * g; } });
+  const v = cr ? qp / cr : 0;
+  $('#cgpaOut').textContent = fmt(v); $('#cgpaCr').textContent = cr; $('#cgpaStand').textContent = standing(v, cr);
+  save(); drawChart();
+}
+$('#semRows').addEventListener('input', e => {
+  const r = e.target.closest('.rows'); if (!r) return;
+  state.sems[r.dataset.i][e.target.dataset.f] = e.target.value; updateCgpa();
+});
+$('#semRows').addEventListener('click', e => {
+  if (!e.target.classList.contains('del')) return;
+  state.sems.splice(e.target.closest('.rows').dataset.i, 1);
+  if (!state.sems.length) state.sems.push({ name: 'Semester 1', cr: '', gpa: '' });
+  renderSems();
+});
+$('#addSem').onclick = () => { state.sems.push({ name: `Semester ${state.sems.length + 1}`, cr: '', gpa: '' }); renderSems(); };
+$('#resetCgpa').onclick = () => { state.sems = defaults().sems; renderSems(); };
+
+// Simple chart: GPA per semester + running CGPA (no libraries needed)
+function drawChart() {
+  const cv = $('#chart'); if (!cv || !cv.offsetWidth) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.offsetWidth, H = 160;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const x = cv.getContext('2d'); x.scale(dpr, dpr); x.clearRect(0, 0, W, H);
+  const css = getComputedStyle(document.documentElement);
+  const pri = css.getPropertyValue('--pri'), sec = css.getPropertyValue('--pri2'), mut = css.getPropertyValue('--muted');
+  const data = []; let cr = 0, qp = 0;
+  state.sems.forEach(s => { const c = parseFloat(s.cr), g = parseFloat(s.gpa);
+    if (c > 0 && g >= 0 && g <= 4) { cr += c; qp += c * g; data.push({ g, cg: qp / cr }); } });
+  x.font = '12px sans-serif'; x.fillStyle = mut; x.strokeStyle = mut; x.globalAlpha = .3;
+  for (let v = 0; v <= 4; v++) { const y = 140 - v * 32; x.beginPath(); x.moveTo(28, y); x.lineTo(W - 8, y); x.stroke(); }
+  x.globalAlpha = 1; for (let v = 0; v <= 4; v++) x.fillText(v, 8, 144 - v * 32);
+  if (!data.length) { x.fillText('Add semesters to see your trend', W / 2 - 80, 80); return; }
+  const step = (W - 50) / Math.max(data.length, 1), bw = Math.min(40, step * .5);
+  data.forEach((d, i) => { const cx = 28 + step * (i + .5);
+    x.fillStyle = pri; x.fillRect(cx - bw / 2, 140 - d.g * 32, bw, d.g * 32);
+    x.fillStyle = mut; x.fillText('S' + (i + 1), cx - 8, 156); });
+  x.strokeStyle = sec; x.lineWidth = 3; x.beginPath();
+  data.forEach((d, i) => { const cx = 28 + step * (i + .5), y = 140 - d.cg * 32; i ? x.lineTo(cx, y) : x.moveTo(cx, y); }); x.stroke();
+  x.fillStyle = sec; x.fillText('— CGPA trend', W - 100, 14); x.fillStyle = pri; x.fillText('■ Semester GPA', W - 200, 14);
+}
+window.addEventListener('resize', drawChart);
+
+// ---------- Planner ----------
+function updatePlanner() {
+  const cur = parseFloat($('#pCur').value), done = parseFloat($('#pDone').value),
+        rem = parseFloat($('#pRem').value), tar = parseFloat($('#pTar').value);
+  const out = $('#pOut'), msg = $('#pMsg');
+  if ([cur, done, rem, tar].some(isNaN) || rem <= 0) { out.textContent = '—'; msg.textContent = 'Fill in all four fields.'; return; }
+  const need = (tar * (done + rem) - cur * done) / rem;
+  out.textContent = fmt(Math.max(need, 0));
+  msg.textContent = need > 4 ? `Not reachable: you would need ${fmt(need)}, above the 4.00 maximum. Try a lower target.`
+    : need <= 0 ? 'You already exceed this target even with a 0.00 GPA.'
+    : need >= 3.67 ? 'Very demanding: you need mostly A / A- grades.'
+    : 'Achievable with steady performance. Keep it up!';
+}
+['#pCur', '#pDone', '#pRem', '#pTar'].forEach(s => $(s).addEventListener('input', updatePlanner));
+
+// ---------- Scale & converter ----------
+$('#scaleTable tbody').innerHTML = GRADES.map(g => `<tr><td><b>${g.g}</b></td><td>${g.min}–${g.max}</td><td>${g.p.toFixed(2)}</td></tr>`).join('');
+$('#mIn').addEventListener('input', e => {
+  const m = Math.round(parseFloat(e.target.value)), g = GRADES.find(x => m >= x.min && m <= x.max);
+  $('#mOut').textContent = g ? `${m} marks → ${g.g} (${g.p.toFixed(2)} points)` : '';
+});
+
+applyTheme(); renderCourses(); renderSems(); updatePlanner();
+})();
+</script>
+</body>
+</html>
