@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UoL GPA & CGPA Calculator</title>
+<meta name="description" content="Free GPA, CGPA and target planner for University of Lahore students.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <h1>🎓 UoL <span>GPA &amp; CGPA</span> Calculator</h1>
+    <div class="actions">
+      <button id="themeBtn" class="ghost" title="Toggle dark mode">🌓</button>
+      <button id="printBtn" class="ghost" title="Print / Save as PDF">🖨️</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="gpa">GPA</button>
+    <button class="tab" data-tab="cgpa">CGPA</button>
+    <button class="tab" data-tab="planner">Target Planner</button>
+    <button class="tab" data-tab="scale">Grade Scale</button>
+  </nav>
+
+  <!-- GPA -->
+  <section id="gpa" class="panel active">
+    <h2>Semester GPA</h2>
+    <div class="rows head"><span>Course</span><span>Credit hrs</span><span>Grade</span><span></span></div>
+    <div id="courseRows"></div>
+    <div class="btns">
+      <button id="addCourse" class="primary">+ Add course</button>
+      <button id="resetGpa" class="ghost">Reset</button>
+      <button id="toCgpa" class="ghost">Send to CGPA →</button>
+    </div>
+    <div class="result">
+      <div><small>GPA</small><b id="gpaOut">0.00</b></div>
+      <div><small>Credit hours</small><b id="gpaCr">0</b></div>
+      <div><small>Quality points</small><b id="gpaQp">0.00</b></div>
+    </div>
+    <p id="gpaMsg" class="msg"></p>
+  </section>
+
+  <!-- CGPA -->
+  <section id="cgpa" class="panel">
+    <h2>Cumulative GPA</h2>
+    <div class="rows head sem"><span>Semester</span><span>Credit hrs</span><span>GPA</span><span></span></div>
+    <div id="semRows"></div>
+    <div class="btns">
+      <button id="addSem" class="primary">+ Add semester</button>
+      <button id="resetCgpa" class="ghost">Reset</button>
+    </div>
+    <div class="result">
+      <div><small>CGPA</small><b id="cgpaOut">0.00</b></div>
+      <div><small>Total credit hours</small><b id="cgpaCr">0</b></div>
+      <div><small>Standing</small><b id="cgpaStand">—</b></div>
+    </div>
+    <canvas id="chart" height="160"></canvas>
+  </section>
+
+  <!-- Planner -->
+  <section id="planner" class="panel">
+    <h2>Target CGPA Planner</h2>
+    <p class="hint">Find the GPA you need in your remaining credit hours to reach a target CGPA.</p>
+    <div class="grid">
+      <label>Current CGPA<input type="number" id="pCur" min="0" max="4" step="0.01" placeholder="e.g. 2.85"></label>
+      <label>Credit hrs completed<input type="number" id="pDone" min="0" placeholder="e.g. 60"></label>
+      <label>Credit hrs remaining<input type="number" id="pRem" min="1" placeholder="e.g. 70"></label>
+      <label>Target CGPA<input type="number" id="pTar" min="0" max="4" step="0.01" placeholder="e.g. 3.20"></label>
+    </div>
+    <div class="result one"><div><small>Required GPA from now on</small><b id="pOut">—</b></div></div>
+    <p id="pMsg" class="msg"></p>
+  </section>
+
+  <!-- Scale -->
+  <section id="scale" class="panel">
+    <h2>Grading Scale</h2>
+    <table id="scaleTable"><thead><tr><th>Grade</th><th>Marks</th><th>Points</th></tr></thead><tbody></tbody></table>
+    <h3>Marks → Grade converter</h3>
+    <label class="inline">Marks (0–100)<input type="number" id="mIn" min="0" max="100" placeholder="e.g. 78"></label>
+    <p id="mOut" class="msg big"></p>
+    <p class="hint">Scale is defined in <code>js/grades.js</code>. Check it against your official UoL handbook and edit if needed.</p>
+  </section>
+</main>
+
+<footer class="wrap foot">Unofficial tool. Your data is saved only in your browser.</footer>
+<script src="js/grades.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
